@@ -1,0 +1,89 @@
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-release:
+    # Same glibc pin as CI: ubuntu-latest (26.04) links libm at GLIBC_2.43.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: 'go.work'
+          token: ${{ github.token }}
+          cache: true
+          cache-dependency-path: 'go.work.sum'
+
+      - name: Git clone lariv
+        run: |
+          git clone --depth 1 https://github.com/lariv-in/lariv lariv-source
+
+      - name: Build binary
+        run: |
+          CGO_ENABLED=0 GOAMD64=v3 go build -ldflags="-s -w"
+
+      - name: Sign binary
+        env:
+          DEPLOYMENT_PRIVATE_KEY: ${{ secrets.DEPLOYMENT_PRIVATE_KEY }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/sign"
+          "$RUNNER_TEMP/sign/bin/pip" install cryptography
+          "$RUNNER_TEMP/sign/bin/python" <<'PY'
+          import base64
+          import os
+          import sys
+
+          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+          from cryptography.hazmat.primitives.serialization import load_der_private_key, load_pem_private_key
+
+          encoded = os.environ.get("DEPLOYMENT_PRIVATE_KEY", "").strip()
+          if not encoded:
+              sys.exit("DEPLOYMENT_PRIVATE_KEY is empty")
+
+          def load_signing_key(material: str) -> Ed25519PrivateKey:
+              # openssl genpkey -algorithm ED25519 writes PEM. -outform DER is 48-byte PKCS#8.
+              if "BEGIN" in material:
+                  key = load_pem_private_key(material.encode(), password=None)
+              else:
+                  try:
+                      raw = base64.b64decode(material, validate=True)
+                  except Exception:
+                      sys.exit("DEPLOYMENT_PRIVATE_KEY is not valid base64")
+                  if len(raw) == 64:
+                      raw = raw[:32]
+                  if len(raw) == 32:
+                      return Ed25519PrivateKey.from_private_bytes(raw)
+                  try:
+                      key = load_der_private_key(raw, password=None)
+                  except Exception:
+                      sys.exit(f"private key is {len(raw)} bytes and is not a PKCS#8 Ed25519 key")
+              if not isinstance(key, Ed25519PrivateKey):
+                  sys.exit("DEPLOYMENT_PRIVATE_KEY is not an Ed25519 private key")
+              return key
+
+          workspace = os.environ["GITHUB_WORKSPACE"]
+          binary = open(os.path.join(workspace, "main"), "rb").read()
+          signature = load_signing_key(encoded).sign(binary)
+          sig_path = os.path.join(workspace, "main.sig")
+          with open(sig_path, "wb") as out:
+              out.write(signature)
+          os.chmod(sig_path, 0o600)
+          PY
+
+      - name: Publish to self updater
+        run: |
+          curl --fail-with-body --show-error --silent \
+            --request POST https://update.lariv.in/update \
+            --form "deployment_name=school_demo" \
+            --form "binary=@main;filename=main" \
+            --form "signature=@main.sig;filename=sig"
