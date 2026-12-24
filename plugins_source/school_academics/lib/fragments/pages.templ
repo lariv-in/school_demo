@@ -1,0 +1,589 @@
+package fragments
+
+templ sortLink(h SortHeader, fallback string) {
+	if h.Href != "" {
+		if h.Dir == "desc" {
+			<a data-lariv-sort data-sort="desc" aria-sort="descending" href={ h.Href }>{ h.Label } <lariv-icon name="arrow-down"></lariv-icon></a>
+		} else if h.Dir == "asc" {
+			<a data-lariv-sort data-sort="asc" aria-sort="ascending" href={ h.Href }>{ h.Label } <lariv-icon name="arrow-up"></lariv-icon></a>
+		} else {
+			<a data-lariv-sort href={ h.Href }>{ h.Label }</a>
+		}
+	} else if h.Label != "" {
+		<span>{ h.Label }</span>
+	} else {
+		<span>{ fallback }</span>
+	}
+}
+
+templ statGrid(cards []StatCard) {
+	<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:0.85rem;">
+		for _, c := range cards {
+			<div style={ "border:1px solid color-mix(in srgb,var(--lariv-base-content,#1e293b) 14%,transparent);border-top:3px solid " + c.Accent + ";border-radius:0.75rem;padding:1rem 1.1rem;background:var(--lariv-base-100,#fff);" }>
+				<div style="font-size:0.78rem;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;opacity:0.68;">{ c.Label }</div>
+				<div style="font-size:1.65rem;font-weight:700;margin-top:0.25rem;line-height:1.2;">{ c.Value }</div>
+				if c.Sub != "" {
+					<div style="font-size:0.78rem;opacity:0.65;margin-top:0.25rem;">{ c.Sub }</div>
+				}
+			</div>
+		}
+	</div>
+}
+
+templ DashboardPage(v DashboardView) {
+	<lariv-container-column>
+		<lariv-detail-header title="Academics" subtitle="Programs, semesters, batches, courses, faculty & weekly timetables">
+			<lariv-container-row slot="actions">
+				<lariv-button-link href={ v.ProgramsHref } label="Programs" variant="outline" fit></lariv-button-link>
+				<lariv-button-link href={ v.SemestersHref } label="Semesters" variant="outline" fit></lariv-button-link>
+				<lariv-button-link href={ v.CoursesHref } label="Courses" variant="outline" fit></lariv-button-link>
+				<lariv-button-link href={ v.TeachersHref } label="Teachers" variant="outline" fit></lariv-button-link>
+				if v.CanManage {
+					<lariv-button-modal href={ v.NewCourseHref } icon="plus" label="New Course" variant="outline" fit></lariv-button-modal>
+					<lariv-button-modal href={ v.NewBatchHref } icon="plus" label="New Batch" variant="primary" fit></lariv-button-modal>
+				}
+			</lariv-container-row>
+		</lariv-detail-header>
+		@statGrid(v.Stats)
+		if len(v.Batches) > 0 {
+			<div style="border:1px solid color-mix(in srgb,var(--lariv-base-content,#1e293b) 14%,transparent);border-radius:0.75rem;padding:1.1rem;background:var(--lariv-base-100,#fff);">
+				<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.85rem;">
+					<strong style="font-size:0.95rem;">Batch Enrollment vs Capacity</strong>
+					<a href={ v.BatchesHref } style="font-size:0.82rem;text-decoration:none;">Manage all →</a>
+				</div>
+				<div style="display:grid;gap:0.65rem;">
+					for _, b := range v.Batches {
+						<a href={ b.Href } style="text-decoration:none;color:inherit;display:grid;grid-template-columns:200px 1fr 90px;align-items:center;gap:0.75rem;font-size:0.85rem;">
+							<span style="font-weight:600;">{ b.DisplayName }</span>
+							<div style="height:0.65rem;border-radius:999px;background:color-mix(in srgb,var(--lariv-base-content,#1e293b) 10%,transparent);overflow:hidden;">
+								<div style={ "height:100%;border-radius:999px;width:" + b.OccupancyNum + "%;background:" + b.BarColor + ";" }></div>
+							</div>
+							<span style="text-align:right;font-variant-numeric:tabular-nums;opacity:0.8;">{ b.Enrolled } / { b.Capacity }</span>
+						</a>
+					}
+				</div>
+			</div>
+		}
+		<lariv-table title="Active Batches" views="list" view="list" storage-key="school-academics-dashboard">
+			<div slot="displays" data-view="list">
+				<lariv-table-list-content>
+					<lariv-table-row header>
+						<span>Batch</span>
+						<span>Program</span>
+						<span>Semester</span>
+						<span>Room</span>
+						<span>Enrolled</span>
+						<span>Class Teacher</span>
+					</lariv-table-row>
+					for _, row := range v.Batches {
+						<lariv-table-row href={ row.Href }>
+							<a href={ row.Href } style="font-weight:600;">{ row.DisplayName }</a>
+							<span>{ row.ProgramName }</span>
+							<span>{ row.SemesterName }</span>
+							<span>{ row.RoomNumber }</span>
+							<span>{ row.Enrolled } / { row.Capacity } ({ row.OccupancyPct })</span>
+							<span style="display:inline-flex;align-items:center;gap:0.45rem;">
+								if row.ClassTeacher != "" {
+									<span style={ "display:inline-flex;align-items:center;justify-content:center;width:1.55rem;height:1.55rem;border-radius:999px;font-size:0.65rem;font-weight:700;color:#fff;background:" + row.AvatarColor + ";" }>{ row.Initials }</span>
+									<span>{ row.ClassTeacher }</span>
+								} else {
+									<span style="opacity:0.55;">Unassigned</span>
+								}
+							</span>
+						</lariv-table-row>
+					}
+				</lariv-table-list-content>
+			</div>
+		</lariv-table>
+	</lariv-container-column>
+}
+
+templ ProgramsListPage(v ProgramsListView) {
+	<lariv-container-column>
+		<lariv-detail-header title="Programs" subtitle="Academic tracks and degree/school wings">
+			if v.CanManage {
+				<lariv-container-row slot="actions">
+					<lariv-button-modal href={ v.CreateHref } icon="plus" label="New Program" variant="primary" fit></lariv-button-modal>
+				</lariv-container-row>
+			}
+		</lariv-detail-header>
+		if v.Error != "" {
+			<lariv-container-error message={ v.Error }></lariv-container-error>
+		}
+		if v.Notice != "" {
+			<div style="border:1px solid #16a34a;background:color-mix(in srgb,#16a34a 12%,transparent);color:#15803d;padding:0.65rem 0.9rem;border-radius:0.5rem;font-size:0.88rem;font-weight:500;">{ v.Notice }</div>
+		}
+		<lariv-table title="Programs" views="list" view="list" storage-key="school-academics-programs">
+			<div slot="displays" data-view="list">
+				<lariv-table-list-content>
+					<lariv-table-row header>
+						<span>Code</span>
+						<span>Name</span>
+						<span>Description</span>
+						if v.CanManage {
+							<span>Actions</span>
+						}
+					</lariv-table-row>
+					for _, row := range v.Rows {
+						<lariv-table-row>
+							<strong>{ row.Code }</strong>
+							<span>{ row.Name }</span>
+							<span>{ row.Description }</span>
+							if v.CanManage {
+								<lariv-container-row>
+									<lariv-button-modal href={ row.EditHref } label="Edit" variant="neutral" size="sm" fit></lariv-button-modal>
+									<lariv-button-modal href={ row.DeleteHref } label="Archive" variant="error" size="sm" fit></lariv-button-modal>
+								</lariv-container-row>
+							}
+						</lariv-table-row>
+					}
+				</lariv-table-list-content>
+			</div>
+		</lariv-table>
+	</lariv-container-column>
+}
+
+templ SemestersListPage(v SemestersListView) {
+	<lariv-container-column>
+		<lariv-detail-header title="Semesters" subtitle="Academic terms, codes & active semester selection">
+			if v.CanManage {
+				<lariv-container-row slot="actions">
+					<lariv-button-modal href={ v.CreateHref } icon="plus" label="New Semester" variant="primary" fit></lariv-button-modal>
+				</lariv-container-row>
+			}
+		</lariv-detail-header>
+		if v.Error != "" {
+			<lariv-container-error message={ v.Error }></lariv-container-error>
+		}
+		if v.Notice != "" {
+			<div style="border:1px solid #16a34a;background:color-mix(in srgb,#16a34a 12%,transparent);color:#15803d;padding:0.65rem 0.9rem;border-radius:0.5rem;font-size:0.88rem;font-weight:500;">{ v.Notice }</div>
+		}
+		<lariv-table title="Semesters" views="list" view="list" storage-key="school-academics-semesters">
+			<div slot="displays" data-view="list">
+				<lariv-table-list-content>
+					<lariv-table-row header>
+						<span>Semester</span>
+						<span>Code</span>
+						<span>Start Date</span>
+						<span>End Date</span>
+						<span>Status</span>
+						if v.CanManage {
+							<span>Actions</span>
+						}
+					</lariv-table-row>
+					for _, row := range v.Rows {
+						<lariv-table-row>
+							<strong>{ row.Name }</strong>
+							<span style="font-variant-numeric:tabular-nums;">{ row.Code }</span>
+							<span>{ row.StartDate }</span>
+							<span>{ row.EndDate }</span>
+							if row.IsCurrent {
+								<span style="display:inline-flex;align-items:center;font-size:0.75rem;font-weight:600;line-height:1.3;white-space:nowrap;color:#16a34a;background:color-mix(in srgb,#16a34a 14%,transparent);">Current</span>
+							} else if row.IsActive {
+								<span style="display:inline-flex;align-items:center;font-size:0.75rem;font-weight:600;line-height:1.3;white-space:nowrap;color:#2563eb;background:color-mix(in srgb,#2563eb 14%,transparent);">Active</span>
+							} else {
+								<span style="display:inline-flex;align-items:center;font-size:0.75rem;font-weight:600;line-height:1.3;white-space:nowrap;color:#64748b;background:color-mix(in srgb,#64748b 12%,transparent);">Inactive</span>
+							}
+							if v.CanManage {
+								<lariv-container-row>
+									if !row.IsCurrent {
+										<lariv-button-post action={ row.SetCurrentHref } label="Set Current" variant="outline" size="sm" fit></lariv-button-post>
+									}
+									<lariv-button-modal href={ row.EditHref } label="Edit" variant="neutral" size="sm" fit></lariv-button-modal>
+									if !row.IsCurrent {
+										<lariv-button-modal href={ row.DeleteHref } label="Archive" variant="error" size="sm" fit></lariv-button-modal>
+									}
+								</lariv-container-row>
+							}
+						</lariv-table-row>
+					}
+				</lariv-table-list-content>
+			</div>
+		</lariv-table>
+	</lariv-container-column>
+}
+
+templ TeachersListPage(v TeachersListView) {
+	<lariv-form method="QUERY" action={ v.Action }>
+		<lariv-input-text slot="inputs" name="sort" value={ v.Sort } hidden></lariv-input-text>
+		<lariv-table slot="body" title={ "Teachers (" + v.Total + ")" } views="list" view="list" storage-key="school-academics-teachers">
+			<lariv-input-text slot="search" name="q" value={ v.Query } placeholder="Search code, name, or email..."></lariv-input-text>
+			if v.CanManage {
+				<lariv-button-modal slot="actions" href={ v.CreateHref } icon="plus" label="New Teacher" variant="primary" size="sm" fit></lariv-button-modal>
+			}
+			<div slot="displays" data-view="list">
+				<lariv-table-list-content>
+					<lariv-table-row header>
+						@sortLink(v.SortCode, "Code")
+						@sortLink(v.SortName, "Name")
+						@sortLink(v.SortEmail, "Email")
+						<span>Qualifications</span>
+					</lariv-table-row>
+					for _, row := range v.Rows {
+						<lariv-table-row href={ row.Href }>
+							<strong>{ row.Code }</strong>
+							<a href={ row.Href } style="display:inline-flex;align-items:center;gap:0.5rem;font-weight:600;">
+								<span style={ "display:inline-flex;align-items:center;justify-content:center;width:1.6rem;height:1.6rem;border-radius:999px;font-size:0.65rem;font-weight:700;color:#fff;background:" + row.AvatarColor + ";" }>{ row.Initials }</span>
+								<span>{ row.Name }</span>
+							</a>
+							<span>{ row.Email }</span>
+							<span>{ row.Qualifications }</span>
+						</lariv-table-row>
+					}
+				</lariv-table-list-content>
+			</div>
+		</lariv-table>
+	</lariv-form>
+}
+
+templ TeacherDetailPage(v TeacherDetailView) {
+	<lariv-container-column>
+		<lariv-detail-header title={ v.Name } subtitle={ "Teacher Code " + v.Code + " • " + v.Email }>
+			if v.CanManage {
+				<lariv-container-row slot="actions">
+					<lariv-button-modal href={ v.EditHref } label="Edit" variant="outline" fit></lariv-button-modal>
+					<lariv-button-modal href={ v.DeleteHref } label="Archive" variant="error" fit></lariv-button-modal>
+				</lariv-container-row>
+			}
+		</lariv-detail-header>
+		@statGrid([]StatCard{
+			{Label: "Teacher Code", Value: v.Code, Sub: v.Email, Accent: "#1e3a5f"},
+			{Label: "Qualifications", Value: v.Qualifications, Sub: "Faculty profile", Accent: "#0f766e"},
+		})
+		<lariv-table title="Assigned Batches" views="list" view="list" storage-key="school-academics-teacher-batches">
+			<div slot="displays" data-view="list">
+				<lariv-table-list-content>
+					<lariv-table-row header>
+						<span>Batch</span>
+						<span>Program</span>
+						<span>Semester</span>
+						<span>Room</span>
+					</lariv-table-row>
+					for _, b := range v.Batches {
+						<lariv-table-row href={ b.Href }>
+							<a href={ b.Href } style="font-weight:600;">{ b.DisplayName }</a>
+							<span>{ b.ProgramName }</span>
+							<span>{ b.SemesterName }</span>
+							<span>{ b.RoomNumber }</span>
+						</lariv-table-row>
+					}
+				</lariv-table-list-content>
+			</div>
+		</lariv-table>
+		<lariv-table title="Assigned Courses" views="list" view="list" storage-key="school-academics-teacher-courses">
+			<div slot="displays" data-view="list">
+				<lariv-table-list-content>
+					<lariv-table-row header>
+						<span>Code</span>
+						<span>Course</span>
+						<span>Department</span>
+						<span>Type</span>
+					</lariv-table-row>
+					for _, c := range v.Courses {
+						<lariv-table-row>
+							<span style={ "font-weight:700;color:" + c.Color + ";" }>{ c.Code }</span>
+							<strong>{ c.Name }</strong>
+							<span>{ c.Department }</span>
+							<span style={ c.TypeStyle }>{ c.Type }</span>
+						</lariv-table-row>
+					}
+				</lariv-table-list-content>
+			</div>
+		</lariv-table>
+	</lariv-container-column>
+}
+
+templ BatchesListPage(v BatchesListView) {
+	<lariv-form method="QUERY" action={ v.Action }>
+		<lariv-input-text slot="inputs" name="sort" value={ v.Sort } hidden></lariv-input-text>
+		<lariv-table slot="body" title={ "Batches (" + v.Total + ")" } views="list" view="list" storage-key="school-academics-batches">
+			<lariv-input-text slot="search" name="q" value={ v.Query } placeholder="Search batch, code, room, or teacher..."></lariv-input-text>
+			<lariv-table-button-filter slot="actions">
+				<lariv-container-column slot="fields">
+					<lariv-input-select name="semester_id" label="Semester">
+						for _, opt := range v.SemesterOptions {
+							<option value={ opt.Value } selected?={ opt.Selected }>{ opt.Label }</option>
+						}
+					</lariv-input-select>
+				</lariv-container-column>
+				<lariv-container-row slot="buttons">
+					<lariv-button-submit fit label="Apply Filters"></lariv-button-submit>
+					<lariv-button-clear fit label="Clear"></lariv-button-clear>
+				</lariv-container-row>
+			</lariv-table-button-filter>
+			if v.CanManage {
+				<lariv-button-modal slot="actions" href={ v.CreateHref } icon="plus" label="New Batch" variant="primary" size="sm" fit></lariv-button-modal>
+			}
+			<div slot="displays" data-view="list">
+				<lariv-table-list-content>
+					<lariv-table-row header>
+						@sortLink(v.SortName, "Batch")
+						<span>Program</span>
+						<span>Semester</span>
+						@sortLink(v.SortRoom, "Room")
+						@sortLink(v.SortEnrolled, "Enrollment")
+						@sortLink(v.SortTeacher, "Class Teacher")
+					</lariv-table-row>
+					for _, row := range v.Rows {
+						<lariv-table-row href={ row.Href }>
+							<a href={ row.Href } style="font-weight:600;">{ row.DisplayName }</a>
+							<span>{ row.ProgramName }</span>
+							<span>{ row.SemesterName }</span>
+							<span>{ row.RoomNumber }</span>
+							<span>{ row.Enrolled } / { row.Capacity }</span>
+							<span>{ row.ClassTeacher }</span>
+						</lariv-table-row>
+					}
+				</lariv-table-list-content>
+			</div>
+		</lariv-table>
+		if len(v.Rows) == 0 {
+			<lariv-field-subtitle slot="body">No batches match your filters.</lariv-field-subtitle>
+		}
+	</lariv-form>
+}
+
+templ BatchDetailPage(v BatchDetailView) {
+	<lariv-container-column>
+		<lariv-detail-header title={ v.DisplayName } subtitle={ "Semester " + v.SemesterName + func() string { if v.ProgramName != "" { return " • " + v.ProgramName }; return "" }() }>
+			<lariv-container-row slot="actions">
+				<lariv-button-link href={ v.AttendanceHref } icon="checklist" label="Mark Attendance" variant="primary" fit></lariv-button-link>
+				<lariv-button-link href={ v.StudentsHref } icon="users-group" label="Students" variant="outline" fit></lariv-button-link>
+				if v.CanManage {
+					<lariv-button-modal href={ v.EditHref } label="Edit" variant="outline" fit></lariv-button-modal>
+					<lariv-button-modal href={ v.DeleteHref } label="Archive" variant="error" fit></lariv-button-modal>
+				}
+			</lariv-container-row>
+		</lariv-detail-header>
+		@statGrid([]StatCard{
+			{Label: "Class Teacher", Value: v.ClassTeacher, Sub: "Room " + v.RoomNumber, Accent: "#1e3a5f"},
+			{Label: "Enrolled", Value: v.EnrolledCount + " / " + v.Capacity, Sub: v.OccupancyLabel + " capacity used", Accent: v.OccupancyColor},
+			{Label: "Level", Value: v.Level, Sub: v.ProgramName, Accent: "#4338ca"},
+		})
+		<div style="border:1px solid color-mix(in srgb,var(--lariv-base-content,#1e293b) 14%,transparent);border-radius:0.75rem;padding:1.1rem;background:var(--lariv-base-100,#fff);overflow-x:auto;">
+			<div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;margin-bottom:0.75rem;">
+				<div>
+					<strong style="font-size:1rem;">Weekly Timetable</strong>
+					<div style="font-size:0.78rem;opacity:0.65;">{ v.PeriodsPerDay } periods/day · Click any cell to schedule or edit a period</div>
+				</div>
+				if v.CanManage {
+					<lariv-button-modal href={ v.EditHref } label="Configure Periods" variant="outline" size="sm" fit></lariv-button-modal>
+				}
+			</div>
+			if v.HiddenSlotsNote != "" {
+				<div style="font-size:0.78rem;color:#d97706;margin-bottom:0.6rem;">{ v.HiddenSlotsNote }</div>
+			}
+			<table style="width:100%;border-collapse:separate;border-spacing:0.35rem;font-size:0.8rem;min-width:680px;">
+				<thead>
+					<tr>
+						<th style="text-align:left;padding:0.4rem;opacity:0.65;width:54px;">Day</th>
+						for _, ph := range v.PeriodHeaders {
+							<th style="text-align:center;padding:0.4rem;opacity:0.75;font-weight:600;">{ ph }</th>
+						}
+					</tr>
+				</thead>
+				<tbody>
+					for _, dr := range v.Matrix {
+						<tr>
+							<td style="font-weight:700;padding:0.4rem;opacity:0.8;">{ dr.DayName }</td>
+							for _, cell := range dr.Cells {
+								<td style="padding:0;vertical-align:top;">
+									if cell.Filled {
+										if v.CanManage {
+											<lariv-button-modal href={ cell.EditHref } label={ cell.CourseCode + " • " + cell.TimeRange } variant="outline" size="sm" style={ "width:100%;border-left:4px solid " + cell.Color + ";justify-content:flex-start;" }></lariv-button-modal>
+										} else {
+											<div style={ "padding:0.45rem 0.55rem;border-radius:0.45rem;border:1px solid color-mix(in srgb," + cell.Color + " 35%,transparent);border-left:4px solid " + cell.Color + ";background:color-mix(in srgb," + cell.Color + " 10%,transparent);" }>
+												<div style="font-weight:700;">{ cell.CourseCode }</div>
+												<div style="font-size:0.7rem;opacity:0.75;">{ cell.Teacher }</div>
+												<div style="font-size:0.68rem;opacity:0.6;">{ cell.TimeRange }</div>
+											</div>
+										}
+									} else if v.CanManage {
+										<lariv-button-modal href={ cell.EditHref } label="+ Add" variant="plain" size="sm" style="width:100%;opacity:0.55;"></lariv-button-modal>
+									} else {
+										<div style="padding:0.45rem;text-align:center;opacity:0.3;">—</div>
+									}
+								</td>
+							}
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+		<lariv-table title="Courses & Assigned Faculty" views="list" view="list" storage-key="school-academics-batch-courses">
+			<div slot="displays" data-view="list">
+				<lariv-table-list-content>
+					<lariv-table-row header>
+						<span>Code</span>
+						<span>Course</span>
+						<span>Teacher</span>
+						<span>Periods / Week</span>
+						if v.CanManage {
+							<span>Action</span>
+						}
+					</lariv-table-row>
+					for _, c := range v.Courses {
+						<lariv-table-row>
+							<span style={ "font-weight:700;color:" + c.Color + ";" }>{ c.CourseCode }</span>
+							<span>{ c.CourseName }</span>
+							<span>{ c.TeacherName }</span>
+							<span>{ c.PeriodsPerWeek }</span>
+							if v.CanManage {
+								<lariv-button-post action={ c.DeleteHref } label="Remove" variant="error" size="sm" fit></lariv-button-post>
+							}
+						</lariv-table-row>
+					}
+				</lariv-table-list-content>
+			</div>
+		</lariv-table>
+		if v.CanManage {
+			<lariv-form method="POST" action={ v.AddCourseHref } title="Assign Course to Batch">
+				<lariv-container-row slot="inputs">
+					<lariv-input-select name="course_id" label="Course" required>
+						for _, opt := range v.CourseOptions {
+							<option value={ opt.Value }>{ opt.Label }</option>
+						}
+					</lariv-input-select>
+					<lariv-input-select name="teacher_id" label="Teacher">
+						for _, opt := range v.TeacherOptions {
+							<option value={ opt.Value }>{ opt.Label }</option>
+						}
+					</lariv-input-select>
+					<lariv-input-number name="periods_per_week" label="Periods/Week" value="5"></lariv-input-number>
+				</lariv-container-row>
+				<lariv-container-row slot="actions">
+					<lariv-button-submit fit label="Assign Course" variant="primary"></lariv-button-submit>
+				</lariv-container-row>
+			</lariv-form>
+		}
+		<lariv-table title="Batch Teachers" views="list" view="list" storage-key="school-academics-batch-teachers">
+			<div slot="displays" data-view="list">
+				<lariv-table-list-content>
+					<lariv-table-row header>
+						<span>Code</span>
+						<span>Teacher</span>
+						<span>Qualifications</span>
+						if v.CanManage {
+							<span>Action</span>
+						}
+					</lariv-table-row>
+					for _, t := range v.Teachers {
+						<lariv-table-row>
+							<strong>{ t.TeacherCode }</strong>
+							<a href={ t.Href } style="font-weight:600;">{ t.TeacherName }</a>
+							<span>{ t.Qualifications }</span>
+							if v.CanManage {
+								<lariv-button-post action={ t.DeleteHref } label="Remove" variant="error" size="sm" fit></lariv-button-post>
+							}
+						</lariv-table-row>
+					}
+				</lariv-table-list-content>
+			</div>
+		</lariv-table>
+		if v.CanManage {
+			<lariv-form method="POST" action={ v.AddTeacherHref } title="Add Teacher to Batch">
+				<lariv-container-row slot="inputs">
+					<lariv-input-select name="teacher_id" label="Teacher" required>
+						for _, opt := range v.TeacherOptions {
+							if opt.Value != "" {
+								<option value={ opt.Value }>{ opt.Label }</option>
+							}
+						}
+					</lariv-input-select>
+				</lariv-container-row>
+				<lariv-container-row slot="actions">
+					<lariv-button-submit fit label="Add Teacher" variant="outline"></lariv-button-submit>
+				</lariv-container-row>
+			</lariv-form>
+		}
+		<lariv-table title="Enrolled Students" views="list" view="list" storage-key="school-academics-roster">
+			<div slot="displays" data-view="list">
+				<lariv-table-list-content>
+					<lariv-table-row header>
+						<span>Roll</span>
+						<span>Student</span>
+						<span>Student No.</span>
+						<span>Attendance</span>
+						<span>Status</span>
+					</lariv-table-row>
+					for _, st := range v.Roster {
+						<lariv-table-row href={ st.Href }>
+							<span style="font-variant-numeric:tabular-nums;">{ st.RollNo }</span>
+							<a href={ st.Href } style="display:inline-flex;align-items:center;gap:0.5rem;font-weight:600;">
+								<span style={ "display:inline-flex;align-items:center;justify-content:center;width:1.6rem;height:1.6rem;border-radius:999px;font-size:0.65rem;font-weight:700;color:#fff;background:" + st.AvatarColor + ";" }>{ st.Initials }</span>
+								<span>{ st.FullName }</span>
+							</a>
+							<span>{ st.StudentNo }</span>
+							<span style={ "font-weight:600;color:" + st.AttColor + ";" }>{ st.AttLabel }</span>
+							<span style={ st.StatusStyle }>{ st.Status }</span>
+						</lariv-table-row>
+					}
+				</lariv-table-list-content>
+			</div>
+		</lariv-table>
+	</lariv-container-column>
+}
+
+templ CoursesListPage(v CoursesListView) {
+	<lariv-form method="QUERY" action={ v.Action }>
+		<lariv-input-text slot="inputs" name="sort" value={ v.Sort } hidden></lariv-input-text>
+		<lariv-table slot="body" title={ "Courses (" + v.Total + ")" } views="list" view="list" storage-key="school-academics-courses">
+			<lariv-input-text slot="search" name="q" value={ v.Query } placeholder="Search course code, name, subject, or department..."></lariv-input-text>
+			<lariv-table-button-filter slot="actions">
+				<lariv-container-column slot="fields">
+					<lariv-input-select name="dept" label="Department">
+						for _, opt := range v.DeptOptions {
+							<option value={ opt.Value } selected?={ opt.Selected }>{ opt.Label }</option>
+						}
+					</lariv-input-select>
+					<lariv-input-select name="kind" label="Type">
+						<option value="" selected?={ v.Kind == "" }>All</option>
+						<option value="core" selected?={ v.Kind == "core" }>Core</option>
+						<option value="elective" selected?={ v.Kind == "elective" }>Elective</option>
+					</lariv-input-select>
+				</lariv-container-column>
+				<lariv-container-row slot="buttons">
+					<lariv-button-submit fit label="Apply Filters"></lariv-button-submit>
+					<lariv-button-clear fit label="Clear"></lariv-button-clear>
+				</lariv-container-row>
+			</lariv-table-button-filter>
+			if v.CanManage {
+				<lariv-button-modal slot="actions" href={ v.CreateHref } icon="plus" label="New Course" variant="primary" size="sm" fit></lariv-button-modal>
+			}
+			<div slot="displays" data-view="list">
+				<lariv-table-list-content>
+					<lariv-table-row header>
+						@sortLink(v.SortCode, "Code")
+						@sortLink(v.SortName, "Course")
+						<span>Level</span>
+						@sortLink(v.SortDept, "Department")
+						<span>Type</span>
+						<span>Max Marks</span>
+						if v.CanManage {
+							<span>Actions</span>
+						}
+					</lariv-table-row>
+					for _, row := range v.Rows {
+						<lariv-table-row>
+							<span style={ "font-weight:700;color:" + row.Color + ";" }>{ row.Code }</span>
+							<strong>{ row.Name }</strong>
+							<span>{ row.Level }</span>
+							<span>{ row.Department }</span>
+							<span style={ row.TypeStyle }>{ row.Type }</span>
+							<span>{ row.MaxMarks }</span>
+							if v.CanManage {
+								<lariv-container-row>
+									<lariv-button-modal href={ row.EditHref } label="Edit" variant="neutral" size="sm" fit></lariv-button-modal>
+									<lariv-button-modal href={ row.DeleteHref } label="Archive" variant="error" size="sm" fit></lariv-button-modal>
+								</lariv-container-row>
+							}
+						</lariv-table-row>
+					}
+				</lariv-table-list-content>
+			</div>
+		</lariv-table>
+		if len(v.Rows) == 0 {
+			<lariv-field-subtitle slot="body">No courses match your filters.</lariv-field-subtitle>
+		}
+	</lariv-form>
+}

@@ -1,0 +1,12 @@
+lariv
+**.so
+filesystem/
+.build/
+lariv-source
+scripts/
+**.toml
+school_demo
+main
+pprof/
+*.sig
+old_python/

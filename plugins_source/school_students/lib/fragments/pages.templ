@@ -1,0 +1,355 @@
+package fragments
+
+import webcomponents "github.com/lariv-in/lariv/plugins/web_components/lib"
+
+templ sortLink(h SortHeader, fallback string) {
+	if h.Href != "" {
+		if h.Dir == "desc" {
+			<a data-lariv-sort data-sort="desc" aria-sort="descending" href={ h.Href }>{ h.Label } <lariv-icon name="arrow-down"></lariv-icon></a>
+		} else if h.Dir == "asc" {
+			<a data-lariv-sort data-sort="asc" aria-sort="ascending" href={ h.Href }>{ h.Label } <lariv-icon name="arrow-up"></lariv-icon></a>
+		} else {
+			<a data-lariv-sort href={ h.Href }>{ h.Label }</a>
+		}
+	} else if h.Label != "" {
+		<span>{ h.Label }</span>
+	} else {
+		<span>{ fallback }</span>
+	}
+}
+
+templ statGrid(cards []StatCard) {
+	<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0.85rem;">
+		for _, c := range cards {
+			<div style={ "border:1px solid color-mix(in srgb,var(--lariv-base-content,#1e293b) 14%,transparent);border-top:3px solid " + c.Accent + ";border-radius:0.75rem;padding:1rem 1.1rem;background:var(--lariv-base-100,#fff);" }>
+				<div style="font-size:0.78rem;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;opacity:0.68;">{ c.Label }</div>
+				<div style="font-size:1.65rem;font-weight:700;margin-top:0.25rem;line-height:1.2;">{ c.Value }</div>
+				if c.Sub != "" {
+					<div style="font-size:0.78rem;opacity:0.65;margin-top:0.25rem;">{ c.Sub }</div>
+				}
+			</div>
+		}
+	</div>
+}
+
+templ DashboardPage(v DashboardView) {
+	<lariv-container-column>
+		<lariv-detail-header title={ v.Title } subtitle={ v.Subtitle }>
+			<lariv-container-row slot="actions">
+				if !v.IsPortal {
+					<lariv-button-download href={ v.ExportHref } icon="download" label="Export CSV" variant="outline" fit></lariv-button-download>
+					<lariv-button-link href={ v.ViewAllHref } label="View All" variant="outline" fit></lariv-button-link>
+				}
+				if v.CanManage {
+					<lariv-button-modal href={ v.CreateHref } icon="plus" label="Admit Student" variant="primary" fit></lariv-button-modal>
+				}
+			</lariv-container-row>
+		</lariv-detail-header>
+		@statGrid(v.Stats)
+		if !v.IsPortal && len(v.Strengths) > 0 {
+			<div style="border:1px solid color-mix(in srgb,var(--lariv-base-content,#1e293b) 14%,transparent);border-radius:0.75rem;padding:1.1rem;background:var(--lariv-base-100,#fff);">
+				<strong style="font-size:0.95rem;display:block;margin-bottom:0.85rem;">Batch Strength</strong>
+				<div style="display:grid;gap:0.6rem;">
+					for _, ss := range v.Strengths {
+						<a href={ ss.Href } style="text-decoration:none;color:inherit;display:grid;grid-template-columns:200px 1fr 90px;align-items:center;gap:0.75rem;font-size:0.85rem;">
+							<span style="font-weight:600;">{ ss.BatchName }</span>
+							<div style="height:0.65rem;border-radius:999px;background:color-mix(in srgb,var(--lariv-base-content,#1e293b) 10%,transparent);overflow:hidden;">
+								<div style={ "height:100%;border-radius:999px;width:" + ss.PercentNum + "%;background:" + ss.BarColor + ";" }></div>
+							</div>
+							<span style="text-align:right;font-variant-numeric:tabular-nums;opacity:0.8;">{ ss.Count } / { ss.Capacity }</span>
+						</a>
+					}
+				</div>
+			</div>
+		}
+		if v.IsPortal {
+			<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem;">
+				for _, s := range v.Students {
+					<div style="border:1px solid color-mix(in srgb,var(--lariv-base-content,#1e293b) 14%,transparent);border-top:3px solid #1e3a5f;border-radius:0.75rem;padding:1.25rem;background:var(--lariv-base-100,#fff);">
+						<div style="display:flex;align-items:center;gap:0.85rem;margin-bottom:0.9rem;">
+							<span style={ "display:inline-flex;align-items:center;justify-content:center;width:2.75rem;height:2.75rem;border-radius:999px;font-size:1rem;font-weight:700;color:#fff;background:" + s.AvatarColor + ";" }>{ s.Initials }</span>
+							<div>
+								<div style="font-weight:700;font-size:1.05rem;">{ s.FullName }</div>
+								<div style="font-size:0.8rem;opacity:0.7;">{ s.BatchName } • { s.StudentNo }</div>
+							</div>
+						</div>
+						<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.9rem;">
+							<span style={ s.StatusStyle }>{ s.StatusLabel }</span>
+							if s.RollNo != "" {
+								<span style="font-size:0.75rem;padding:0.15rem 0.55rem;border-radius:999px;border:1px solid color-mix(in srgb,var(--lariv-base-content,#1e293b) 18%,transparent);">Roll #{ s.RollNo }</span>
+							}
+						</div>
+						<lariv-button-link href={ s.Href } label="Open Profile, Attendance & Grades" variant="primary" fit></lariv-button-link>
+					</div>
+				}
+			</div>
+		} else {
+			<lariv-table title="Recent Directory" views="Grid,list" view="list" storage-key="school-students-dashboard">
+				<div slot="displays" data-view="list">
+					<lariv-table-list-content>
+						<lariv-table-row header>
+							<span>Student No.</span>
+							<span>Student</span>
+							<span>Batch</span>
+							<span>Guardian</span>
+							<span>Status</span>
+						</lariv-table-row>
+						for _, row := range v.Students {
+							<lariv-table-row href={ row.Href } style={ row.RowStyle }>
+								<span style="font-variant-numeric:tabular-nums;">{ row.StudentNo }</span>
+								<a href={ row.Href } style="display:inline-flex;align-items:center;gap:0.5rem;font-weight:600;">
+									<span style={ "display:inline-flex;align-items:center;justify-content:center;width:1.6rem;height:1.6rem;border-radius:999px;font-size:0.65rem;font-weight:700;color:#fff;background:" + row.AvatarColor + ";" }>{ row.Initials }</span>
+									<span>{ row.FullName }</span>
+								</a>
+								<span>{ row.BatchName }</span>
+								<span>{ row.GuardianName }</span>
+								<span style={ row.StatusStyle }>{ row.StatusLabel }</span>
+							</lariv-table-row>
+						}
+					</lariv-table-list-content>
+				</div>
+			</lariv-table>
+		}
+	</lariv-container-column>
+}
+
+templ ListPage(v ListView) {
+	<lariv-form method="QUERY" action={ v.Action }>
+		<lariv-input-text slot="inputs" name="sort" value={ v.Sort } hidden></lariv-input-text>
+		<lariv-input-text slot="inputs" name="page_size" value={ webcomponents.PageSizeText(v.PageSize) } hidden></lariv-input-text>
+		<lariv-table slot="body" title={ "All Students (" + v.Total + ")" } views="Grid,list" view="list" storage-key="school-students-list" page-size={ webcomponents.PageSizeText(v.PageSize) }>
+			<lariv-input-text slot="search" name="q" value={ v.Query } placeholder="Search name, student no, guardian, phone..."></lariv-input-text>
+			<lariv-table-button-filter slot="actions">
+				<lariv-container-column slot="fields">
+					<lariv-input-select name="batch_id" label="Batch">
+						for _, opt := range v.Batches {
+							<option value={ opt.Value } selected?={ opt.Selected }>{ opt.Label }</option>
+						}
+					</lariv-input-select>
+					<lariv-input-select name="status" label="Status">
+						<option value="" selected?={ v.Status == "" }>All</option>
+						<option value="active" selected?={ v.Status == "active" }>Active</option>
+						<option value="transferred" selected?={ v.Status == "transferred" }>Transferred</option>
+						<option value="graduated" selected?={ v.Status == "graduated" }>Graduated</option>
+						<option value="archived" selected?={ v.Status == "archived" }>Archived</option>
+					</lariv-input-select>
+					<lariv-input-select name="gender" label="Gender">
+						<option value="" selected?={ v.Gender == "" }>All</option>
+						<option value="Male" selected?={ v.Gender == "Male" }>Male</option>
+						<option value="Female" selected?={ v.Gender == "Female" }>Female</option>
+						<option value="Other" selected?={ v.Gender == "Other" }>Other</option>
+					</lariv-input-select>
+				</lariv-container-column>
+				<lariv-container-row slot="buttons">
+					<lariv-button-submit fit label="Apply Filters"></lariv-button-submit>
+					<lariv-button-clear fit label="Clear"></lariv-button-clear>
+				</lariv-container-row>
+			</lariv-table-button-filter>
+			<lariv-table-enabled-columns slot="actions">
+				for _, col := range v.Columns {
+					<label><input type="checkbox" data-column={ col.Key } checked?={ col.Enabled }/> { col.Label }</label>
+				}
+				<button type="button" data-reset>Reset</button>
+			</lariv-table-enabled-columns>
+			<lariv-button-download slot="actions" href={ v.ExportHref } icon="download" aria-label="Export CSV" title="Export CSV" shape="square" size="sm" variant="plain"></lariv-button-download>
+			if v.CanManage {
+				<lariv-button-modal slot="actions" href={ v.CreateHref } icon="plus" label="Admit Student" variant="primary" size="sm" fit></lariv-button-modal>
+			}
+			<div slot="displays" data-view="list">
+				<lariv-table-list-content>
+					<lariv-table-row header>
+						if colEnabled(v.Enabled, "student_no") {
+							@sortLink(v.SortStudentNo, "Student No.")
+						}
+						if colEnabled(v.Enabled, "roll_no") {
+							@sortLink(v.SortRoll, "Roll")
+						}
+						if colEnabled(v.Enabled, "name") {
+							@sortLink(v.SortName, "Student")
+						}
+						if colEnabled(v.Enabled, "batch") {
+							@sortLink(v.SortBatch, "Batch")
+						}
+						if colEnabled(v.Enabled, "guardian") {
+							<span>Guardian</span>
+						}
+						if colEnabled(v.Enabled, "phone") {
+							<span>Phone</span>
+						}
+						if colEnabled(v.Enabled, "blood_group") {
+							<span>Blood Group</span>
+						}
+						if colEnabled(v.Enabled, "status") {
+							@sortLink(v.SortStatus, "Status")
+						}
+					</lariv-table-row>
+					for _, row := range v.Rows {
+						<lariv-table-row href={ row.Href } style={ row.RowStyle }>
+							if colEnabled(v.Enabled, "student_no") {
+								<span style="font-variant-numeric:tabular-nums;">{ row.StudentNo }</span>
+							}
+							if colEnabled(v.Enabled, "roll_no") {
+								<span style="font-variant-numeric:tabular-nums;">{ row.RollNo }</span>
+							}
+							if colEnabled(v.Enabled, "name") {
+								<a href={ row.Href } style="display:inline-flex;align-items:center;gap:0.5rem;font-weight:600;">
+									<span style={ "display:inline-flex;align-items:center;justify-content:center;width:1.6rem;height:1.6rem;border-radius:999px;font-size:0.65rem;font-weight:700;color:#fff;background:" + row.AvatarColor + ";" }>{ row.Initials }</span>
+									<span>{ row.FullName }</span>
+								</a>
+							}
+							if colEnabled(v.Enabled, "batch") {
+								<span>{ row.BatchName }</span>
+							}
+							if colEnabled(v.Enabled, "guardian") {
+								<span>{ row.GuardianName }</span>
+							}
+							if colEnabled(v.Enabled, "phone") {
+								<span>{ row.GuardianPhone }</span>
+							}
+							if colEnabled(v.Enabled, "blood_group") {
+								<span>{ row.BloodGroup }</span>
+							}
+							if colEnabled(v.Enabled, "status") {
+								<span style={ row.StatusStyle }>{ row.StatusLabel }</span>
+							}
+						</lariv-table-row>
+					}
+				</lariv-table-list-content>
+			</div>
+			if v.Pages > 1 {
+				@webcomponents.Pagination(v.Page, v.Pages, v.PrevHref, v.NextHref)
+			}
+		</lariv-table>
+		if len(v.Rows) == 0 {
+			<lariv-field-subtitle slot="body">No students match your current search or filters.</lariv-field-subtitle>
+		}
+	</lariv-form>
+}
+
+templ DetailPage(v DetailView) {
+	<lariv-container-column>
+		<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;border:1px solid color-mix(in srgb,var(--lariv-base-content,#1e293b) 14%,transparent);border-radius:0.85rem;padding:1.25rem;background:var(--lariv-base-100,#fff);">
+			<div style="display:flex;align-items:center;gap:1rem;">
+				<span style={ "display:inline-flex;align-items:center;justify-content:center;width:3.5rem;height:3.5rem;border-radius:999px;font-size:1.3rem;font-weight:700;color:#fff;background:" + v.AvatarColor + ";" }>{ v.Initials }</span>
+				<div>
+					<div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+						<h1 style="margin:0;font-size:1.4rem;">{ v.FullName }</h1>
+						<span style={ v.StatusStyle }>{ v.StatusLabel }</span>
+					</div>
+					<div style="font-size:0.88rem;opacity:0.72;margin-top:0.2rem;">
+						{ v.StudentNo }
+						if v.RollNo != "" {
+							<span> • Roll #{ v.RollNo }</span>
+						}
+						if v.BatchName != "" {
+							<span> • <a href={ v.BatchHref }>{ v.BatchName }</a></span>
+						}
+						if v.SemesterName != "" {
+							<span> ({ v.SemesterName })</span>
+						}
+					</div>
+				</div>
+			</div>
+			<lariv-container-row>
+				if v.WhatsAppURL != "" {
+					<a href={ v.WhatsAppURL } target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:0.35rem;padding:0.45rem 0.85rem;border-radius:0.5rem;background:#16a34a;color:#fff;text-decoration:none;font-size:0.85rem;font-weight:600;">WhatsApp Guardian</a>
+				}
+				if v.CanManage {
+					<lariv-button-modal href={ v.EditHref } label="Edit" variant="outline" fit></lariv-button-modal>
+					<lariv-button-modal href={ v.DeleteHref } label="Archive" variant="error" fit></lariv-button-modal>
+				}
+			</lariv-container-row>
+		</div>
+		<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1rem;">
+			<lariv-detail>
+				<lariv-container-column>
+					<lariv-field-title>Student Profile</lariv-field-title>
+					<lariv-container-row>
+						<lariv-field-text label="Date of Birth">{ v.DOB }</lariv-field-text>
+						<lariv-field-text label="Gender">{ v.Gender }</lariv-field-text>
+						<lariv-field-text label="Blood Group">{ v.BloodGroup }</lariv-field-text>
+					</lariv-container-row>
+					<lariv-container-row>
+						<lariv-field-text label="Admission Date">{ v.AdmissionDate }</lariv-field-text>
+						if v.UserName != "" {
+							<lariv-field-text label="User Account">{ v.UserName }</lariv-field-text>
+						}
+					</lariv-container-row>
+					if v.Remarks != "" {
+						<lariv-field-text-area label="Remarks">{ v.Remarks }</lariv-field-text-area>
+					}
+				</lariv-container-column>
+			</lariv-detail>
+			<lariv-detail>
+				<lariv-container-column>
+					<lariv-field-title>Parent / Guardian</lariv-field-title>
+					<lariv-container-row>
+						<lariv-field-text label="Name">{ v.GuardianName }</lariv-field-text>
+						<lariv-field-text label="Relation">{ v.GuardianRelation }</lariv-field-text>
+					</lariv-container-row>
+					<lariv-container-row>
+						<lariv-field-phone label="Phone">{ v.GuardianPhone }</lariv-field-phone>
+						<lariv-field-text label="Email">{ v.GuardianEmail }</lariv-field-text>
+					</lariv-container-row>
+					<lariv-field-text label="Address">{ v.Address }</lariv-field-text>
+					if v.ParentUserName != "" {
+						<lariv-field-text label="Parent Portal Account">{ v.ParentUserName }</lariv-field-text>
+					}
+				</lariv-container-column>
+			</lariv-detail>
+		</div>
+		if len(v.AcademicRecords) > 0 {
+			<lariv-table title="Academic Records" views="list" view="list" storage-key="school-students-records">
+				<div slot="displays" data-view="list">
+					<lariv-table-list-content>
+						<lariv-table-row header>
+							<span>Semester</span>
+							<span>Batch</span>
+							<span>Roll No.</span>
+							<span>Status</span>
+						</lariv-table-row>
+						for _, e := range v.AcademicRecords {
+							<lariv-table-row href={ e.BatchHref }>
+								<span>{ e.SemesterName }</span>
+								<a href={ e.BatchHref }>{ e.BatchName }</a>
+								<span>{ e.RollNo }</span>
+								<span style={ e.StatusStyle }>{ e.Status }</span>
+							</lariv-table-row>
+						}
+					</lariv-table-list-content>
+				</div>
+			</lariv-table>
+		}
+		if len(v.FeeInvoices) > 0 {
+			<lariv-table title={ "Fee Invoices • Total Billed: " + v.TotalBilled } views="list" view="list" storage-key="school-students-fees">
+				<div slot="displays" data-view="list">
+					<lariv-table-list-content>
+						<lariv-table-row header>
+							<span>Invoice No.</span>
+							<span>Date</span>
+							<span>Amount</span>
+							<span>Status</span>
+							<span>Remarks</span>
+						</lariv-table-row>
+						for _, inv := range v.FeeInvoices {
+							<lariv-table-row>
+								if inv.Href != "" {
+									<a href={ inv.Href } style="font-weight:600;">{ inv.Number }</a>
+								} else {
+									<strong>{ inv.Number }</strong>
+								}
+								<span>{ inv.Date }</span>
+								<span style="font-variant-numeric:tabular-nums;font-weight:600;">{ inv.Amount }</span>
+								<span style={ inv.StatusStyle }>{ inv.Status }</span>
+								<span>{ inv.Remarks }</span>
+							</lariv-table-row>
+						}
+					</lariv-table-list-content>
+				</div>
+			</lariv-table>
+		}
+		for _, sec := range v.Related {
+			@sec
+		}
+	</lariv-container-column>
+}

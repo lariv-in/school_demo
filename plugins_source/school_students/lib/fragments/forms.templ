@@ -1,0 +1,101 @@
+package fragments
+
+templ StudentForm(v FormView) {
+	<lariv-form method={ v.Method } action={ v.Action } title={ v.Title }>
+		<lariv-container-column slot="inputs">
+			<lariv-container-error message={ v.Error }></lariv-container-error>
+			<lariv-field-title>Identity & Academic Placement</lariv-field-title>
+			<lariv-container-row>
+				<lariv-input-text name="student_no" label="Student No." value={ v.StudentNo } required></lariv-input-text>
+				<lariv-input-text name="roll_no" label="Roll No." value={ v.RollNo }></lariv-input-text>
+				<lariv-input-select name="batch_id" label="Batch">
+					for _, opt := range v.Batches {
+						<option value={ opt.Value } selected?={ opt.Selected }>{ opt.Label }</option>
+					}
+				</lariv-input-select>
+			</lariv-container-row>
+			<lariv-container-row>
+				<lariv-input-text name="first_name" label="First Name" value={ v.FirstName } required></lariv-input-text>
+				<lariv-input-text name="last_name" label="Last Name" value={ v.LastName }></lariv-input-text>
+			</lariv-container-row>
+			<lariv-container-row>
+				<lariv-input-date name="dob" label="Date of Birth" value={ v.DOB }></lariv-input-date>
+				<lariv-input-date name="admission_date" label="Admission Date" value={ v.AdmissionDate }></lariv-input-date>
+				<lariv-input-select name="gender" label="Gender">
+					<option value="" selected?={ v.Gender == "" }>—</option>
+					<option value="Male" selected?={ v.Gender == "Male" }>Male</option>
+					<option value="Female" selected?={ v.Gender == "Female" }>Female</option>
+					<option value="Other" selected?={ v.Gender == "Other" }>Other</option>
+				</lariv-input-select>
+				<lariv-input-select name="blood_group" label="Blood Group">
+					<option value="" selected?={ v.BloodGroup == "" }>—</option>
+					<option value="A+" selected?={ v.BloodGroup == "A+" }>A+</option>
+					<option value="A-" selected?={ v.BloodGroup == "A-" }>A-</option>
+					<option value="B+" selected?={ v.BloodGroup == "B+" }>B+</option>
+					<option value="B-" selected?={ v.BloodGroup == "B-" }>B-</option>
+					<option value="AB+" selected?={ v.BloodGroup == "AB+" }>AB+</option>
+					<option value="AB-" selected?={ v.BloodGroup == "AB-" }>AB-</option>
+					<option value="O+" selected?={ v.BloodGroup == "O+" }>O+</option>
+					<option value="O-" selected?={ v.BloodGroup == "O-" }>O-</option>
+				</lariv-input-select>
+				<lariv-input-select name="status" label="Status">
+					<option value="active" selected?={ v.Status == "active" }>Active</option>
+					<option value="transferred" selected?={ v.Status == "transferred" }>Transferred</option>
+					<option value="graduated" selected?={ v.Status == "graduated" }>Graduated</option>
+					<option value="archived" selected?={ v.Status == "archived" }>Archived</option>
+				</lariv-input-select>
+			</lariv-container-row>
+			<lariv-field-title>Parent / Guardian</lariv-field-title>
+			<lariv-container-row>
+				<lariv-input-text name="guardian_name" label="Guardian Name" value={ v.GuardianName }></lariv-input-text>
+				<lariv-input-text name="guardian_relation" label="Relation" value={ v.GuardianRelation }></lariv-input-text>
+				<lariv-input-phone name="guardian_phone" label="Phone" value={ v.GuardianPhone }></lariv-input-phone>
+				<lariv-input-email name="guardian_email" label="Email" value={ v.GuardianEmail }></lariv-input-email>
+			</lariv-container-row>
+			<lariv-input-textarea name="address" label="Address" value={ v.Address } rows="2"></lariv-input-textarea>
+			<lariv-container-row>
+				<lariv-input-text name="city" label="City" value={ v.City }></lariv-input-text>
+				<lariv-input-text name="state" label="State" value={ v.State }></lariv-input-text>
+				<lariv-input-text name="pin_code" label="PIN Code" value={ v.PinCode }></lariv-input-text>
+			</lariv-container-row>
+			<lariv-field-title>Portal & Fee Account Links</lariv-field-title>
+			<lariv-container-row>
+				<lariv-input-select name="user_id" label="Student User Account">
+					for _, opt := range v.Users {
+						<option value={ opt.Value } selected?={ opt.Selected }>{ opt.Label }</option>
+					}
+				</lariv-input-select>
+				<lariv-input-select name="parent_user_id" label="Parent Portal User">
+					for _, opt := range v.ParentUsers {
+						<option value={ opt.Value } selected?={ opt.Selected }>{ opt.Label }</option>
+					}
+				</lariv-input-select>
+				<lariv-input-select name="transacting_party_id" label="Fee Billing Party">
+					for _, opt := range v.FeeParties {
+						<option value={ opt.Value } selected?={ opt.Selected }>{ opt.Label }</option>
+					}
+				</lariv-input-select>
+			</lariv-container-row>
+			<lariv-input-textarea name="remarks" label="Remarks" value={ v.Remarks } rows="2"></lariv-input-textarea>
+		</lariv-container-column>
+		<lariv-container-row slot="actions">
+			<lariv-button-submit fit label="Save Student" variant="primary"></lariv-button-submit>
+			<lariv-button-link href={ v.Cancel } label="Cancel" variant="neutral" fit></lariv-button-link>
+			if v.DeleteHref != "" {
+				<lariv-button-modal href={ v.DeleteHref } label="Archive" variant="error" fit></lariv-button-modal>
+			}
+		</lariv-container-row>
+	</lariv-form>
+}
+
+templ DeleteConfirm(v DeleteConfirmView) {
+	<lariv-form method="DELETE" action={ v.Action } title={ v.Title }>
+		<lariv-container-column slot="inputs">
+			<p>{ v.Message }</p>
+		</lariv-container-column>
+		<lariv-container-row slot="actions">
+			<lariv-button-submit fit label="Confirm Archive" variant="error"></lariv-button-submit>
+			<lariv-button-link href={ v.Cancel } label="Cancel" variant="neutral" fit></lariv-button-link>
+		</lariv-container-row>
+	</lariv-form>
+}

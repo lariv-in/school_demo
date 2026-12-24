@@ -1,0 +1,14 @@
+go 1.27.4
+
+use (
+	.
+	./lariv-source
+	./plugins_source/school_common
+	./plugins_source/school_defaults
+	./plugins_source/school_academics
+	./plugins_source/school_students
+	./plugins_source/school_attendance
+	./plugins_source/school_exams
+	./plugins_source/school_roles
+	./plugins_source/school_seed
+)

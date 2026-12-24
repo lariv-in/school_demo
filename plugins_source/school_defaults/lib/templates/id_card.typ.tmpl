@@ -1,0 +1,204 @@
+// Aravalli Public School staff identity card, landscape CR80.
+#let brand = rgb("#1e3a5f")
+#let accent = rgb("#e5a93c")
+#let ink = rgb("#102033")
+#let muted = rgb("#55657a")
+#let hairline = rgb("#dce3ec")
+#let card-w = 85.6mm
+#let card-h = 53.98mm
+#let instructions = (
+  "Carry this identity card at all times inside the school campus.",
+  "This card is non-transferable and remains the property of Aravalli Public School.",
+  "If lost or found, please return immediately to the School Administration Office.",
+)
+
+#let row(label, value) = box(width: 100%)[
+  #set par(leading: 0.2em)
+  #stack(
+    spacing: 0.35mm,
+    text(size: 5pt, fill: muted, weight: "semibold", tracking: 0.3pt)[#upper(label)],
+    text(size: 6.8pt, weight: "semibold", fill: ink)[#value],
+  )
+]
+
+#let photo-box = block(
+  width: 23mm,
+  height: 28mm,
+  radius: 1.4mm,
+  clip: true,
+  stroke: 0.7pt + brand,
+  fill: rgb("#f2f5f9"),
+  {{ if .PhotographVnodeId }}
+  image("{{ vnodeImage .PhotographVnodeId }}", width: 23mm, height: 28mm, fit: "cover")
+  {{ else }}
+  align(center + horizon)[
+    #set text(size: 6pt, fill: muted, weight: "medium")
+    PHOTO
+  ]
+  {{ end }},
+)
+
+#let header-h = 9mm
+#let footer-h = 4.8mm
+
+#let footer = block(
+  width: 100%,
+  height: footer-h,
+  fill: brand,
+  align(center + horizon, text(size: 5pt, weight: "semibold", fill: white, tracking: 0.3pt)[
+    ARAVALLI PUBLIC SCHOOL • NEW DELHI • CBSE AFFILIATED
+  ]),
+)
+
+#let front = block(
+  width: card-w,
+  height: card-h,
+  fill: white,
+  {
+    set align(left)
+    set block(spacing: 0pt)
+    set par(spacing: 0pt)
+    block(
+      width: 100%,
+      height: header-h,
+      inset: (x: 3.2mm, y: 1.4mm),
+      fill: brand,
+      grid(
+        columns: (auto, 1fr),
+        align: (left + horizon, right + horizon),
+        image("school-logo.png", height: 6.2mm),
+        stack(
+          spacing: 0.4mm,
+          align(right, text(size: 6.6pt, weight: "bold", tracking: 0.35pt, fill: white)[ARAVALLI PUBLIC SCHOOL]),
+          align(right, text(size: 4.8pt, weight: "semibold", tracking: 0.3pt, fill: accent)[FACULTY & STAFF ID CARD]),
+        ),
+      ),
+    )
+    block(width: 100%, height: 0.9mm, fill: accent)
+
+    block(
+      width: 100%,
+      height: card-h - header-h - footer-h - 0.9mm,
+      inset: (x: 3.6mm, y: 2.2mm),
+      clip: true,
+      grid(
+        columns: (auto, 1fr),
+        column-gutter: 3.6mm,
+        align: (left + horizon, left + horizon),
+        photo-box,
+        block(width: 100%)[
+          #text(size: 10pt, weight: "bold", fill: ink)[{{ typst .Name }}]
+          {{ if .Role }}
+          #v(0.7mm)
+          #text(size: 6.8pt, weight: "semibold", fill: brand)[{{ typst .Role }}]
+          {{ end }}
+          #v(1.2mm)
+          #line(length: 100%, stroke: 0.4pt + hairline)
+          #v(1.2mm)
+          #text(font: "Space Mono")[
+            #stack(
+              spacing: 1.4mm,
+              row("Staff ID", "{{ typstStr .EmployeeCode }}"),
+              row("Phone", "{{ typst .Mobile }}"),
+              row("Email", "{{ .Email }}"),
+            )
+          ]
+        ],
+      ),
+    )
+
+    footer
+  },
+)
+
+#let back = block(
+  width: card-w,
+  height: card-h,
+  fill: white,
+  {
+    set align(left)
+    set block(spacing: 0pt)
+    set par(spacing: 0pt)
+    block(
+      width: 100%,
+      height: header-h,
+      inset: (x: 3.2mm),
+      fill: brand,
+      grid(
+        columns: (auto, 1fr),
+        align: (left + horizon, right + horizon),
+        image("school-logo.png", height: 6.2mm),
+        text(size: 6.4pt, weight: "bold", tracking: 0.35pt, fill: accent)[VERIFICATION & TERMS],
+      ),
+    )
+    block(width: 100%, height: 0.9mm, fill: accent)
+
+    block(
+      width: 100%,
+      height: card-h - header-h - footer-h - 0.9mm,
+      inset: (x: 3.6mm, y: 1.8mm),
+      clip: true,
+      grid(
+        columns: (auto, 1fr),
+        column-gutter: 3.6mm,
+        align: (center + horizon, left + top),
+        block(
+          width: 34mm,
+          height: 34mm,
+          radius: 1.2mm,
+          stroke: 0.6pt + brand,
+          fill: rgb("#f2f5f9"),
+          align(center + horizon)[
+            {{ if .AztecCode }}
+            #image("{{ .AztecCode }}", width: 32mm, height: 32mm, fit: "contain")
+            {{ else }}
+            #set text(size: 6.2pt, fill: muted, weight: "medium", tracking: 0.3pt)
+            QR CODE
+            {{ end }}
+          ],
+        ),
+        block(
+          width: 100%,
+          height: 100%,
+          grid(
+            rows: (1fr, auto),
+            row-gutter: 2mm,
+            block(width: 100%)[
+              #text(size: 5pt, weight: "bold", tracking: 0.4pt, fill: muted)[INSTRUCTIONS]
+              #v(0.8mm)
+              #line(length: 100%, stroke: 0.4pt + hairline)
+              #v(1.2mm)
+              #set par(leading: 0.38em)
+              #stack(
+                spacing: 1.1mm,
+                ..instructions.map(item => grid(
+                  columns: (auto, 1fr),
+                  column-gutter: 1.3mm,
+                  align: (left + top, left + top),
+                  pad(top: 0.45mm, circle(radius: 0.4mm, fill: accent)),
+                  text(size: 5.4pt, fill: ink)[#item],
+                )),
+              )
+            ],
+            {{ if .SignatureVnodeId }}
+            align(right + bottom, box(width: 34mm, align(center, stack(
+              spacing: 0.55mm,
+              image("{{ vnodeImage .SignatureVnodeId }}", width: 34mm, height: 10mm, fit: "contain"),
+              text(size: 4.8pt, fill: muted, tracking: 0.2pt)[Principal / Authorized Signatory],
+            )))),
+            {{ end }}
+          ),
+        ),
+      ),
+    )
+
+    footer
+  },
+)
+
+#set text(font: "Poppins", fill: ink)
+#set page(width: card-w, height: card-h, margin: 0pt, fill: white)
+
+#front
+#pagebreak()
+#back
