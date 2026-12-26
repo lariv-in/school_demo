@@ -14,6 +14,7 @@ import (
 
 	"github.com/lariv-in/lariv/core"
 
+	addresses "github.com/lariv-in/lariv/plugins/addresses/lib"
 	bank_accounts "github.com/lariv-in/lariv/plugins/bank_accounts/lib"
 	commands "github.com/lariv-in/lariv/plugins/commands/lib"
 	companies "github.com/lariv-in/lariv/plugins/companies/lib"
@@ -24,6 +25,7 @@ import (
 	crm "github.com/lariv-in/lariv/plugins/crm/lib"
 	crm_script_env "github.com/lariv-in/lariv/plugins/crm_script_env/lib"
 	dashboard "github.com/lariv-in/lariv/plugins/dashboard/lib"
+	demo_common "github.com/lariv-in/lariv/plugins/demo_common/lib"
 	documents "github.com/lariv-in/lariv/plugins/documents/lib"
 	documents_filesystem "github.com/lariv-in/lariv/plugins/documents_filesystem/lib"
 	documents_script_env "github.com/lariv-in/lariv/plugins/documents_script_env/lib"
@@ -127,6 +129,7 @@ func main() {
 		lariv_markdown.GetPlugin(),
 		lariv_milkdown.GetPlugin(),
 		lariv_typst.GetPlugin(),
+		addresses.GetPlugin(),
 		bank_accounts.GetPlugin(),
 		companies.GetPlugin(),
 		companies_script_env.GetPlugin(),
@@ -167,6 +170,7 @@ func main() {
 		todo.GetPlugin(),
 		website.GetPlugin(),
 		website_script_env.GetPlugin(),
+		demo_common.GetPlugin(),
 		school_common.GetPlugin(),
 		school_defaults.GetPlugin(),
 		school_academics.GetPlugin(),
